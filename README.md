@@ -41,8 +41,7 @@ zen-pharma-frontend/
 ├── sonar-project.properties # SonarCloud configuration
 └── .github/
     └── workflows/
-        ├── ci.yml                       # Full CI + DEV deploy + QA PR
-        └── _reusable-update-gitops.yml  # Reusable: update zen-gitops image tag
+        └── docker-build.yml  # Build the Docker image on pushes and pull requests
 ```
 
 ---
@@ -104,27 +103,12 @@ These are injected via the `configmap:` section in `zen-gitops/envs/<env>/values
 
 ---
 
-## CI Pipeline
+## GitHub Actions build
 
-The `ci.yml` workflow triggers on push to `develop` or `main`:
-
-```
-1. Lint (ESLint)
-2. Test (Jest + coverage)
-3. CodeQL SAST
-4. Semgrep SAST (p/javascript, p/owasp-top-ten)
-5. npm audit (fail on HIGH/CRITICAL)
-6. Docker build (multi-stage, non-root UID 1000)
-7. Trivy image scan (HIGH/CRITICAL)
-8. ECR push → tag: sha-<7chars>
-9. Cosign keyless sign (GitHub OIDC → Fulcio → Rekor)
-10. Update envs/dev/values-pharma-ui.yaml in zen-gitops → ArgoCD auto-syncs dev
-11. Open QA promotion PR in zen-gitops
-```
-
-**Authentication to AWS:** GitHub OIDC — no `AWS_ACCESS_KEY_ID` stored as a secret.
-
-See [`zen-infra/docs/CICD-IMPLEMENTATION.md`](https://github.com/your-github-username/zen-infra/blob/main/docs/CICD-IMPLEMENTATION.md) for full architecture details.
+The `docker-build.yml` workflow is manually triggered from the Actions tab. It
+builds the Docker image and pushes `latest` and the commit-SHA tag to Amazon
+ECR. The `dev` GitHub Environment must provide `ACCESS_KEY_ID` as a variable
+and `SECRET_ACCESS_KEY` as a secret.
 
 ---
 
