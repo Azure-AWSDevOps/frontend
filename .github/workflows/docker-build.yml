@@ -1,18 +1,42 @@
-name: Build Docker image
+name: Build and Push to ECR
 
 on:
   push:
-    branches: main
+    branches: [ main ]
 
 permissions:
   contents: read
 
+env:
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: 630583674003.dkr.ecr.us-east-1.amazonaws.com
+  ECR_REPOSITORY: frontend
+
 jobs:
-  build:
+  build-and-push:
     runs-on: ubuntu-latest
+    # Required because your credentials are stored under Settings > Environments
+    environment: dev
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Build Docker image
-        run: docker build --tag pharma-ui:${{ github.sha }} .
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ vars.ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        run: |
+          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
+      - name: Build, tag, and push image to Amazon ECR
+        run: |
+          docker build -t $ECR_REPOSITORY .
+          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
