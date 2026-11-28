@@ -2,6 +2,12 @@ name: Build and Push to ECR
 
 on:
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Docker image version tag (e.g., v1, v2)'
+        required: true
+        default: 'v1'
+        type: string
 
 permissions:
   contents: read
@@ -36,6 +42,8 @@ jobs:
         run: |
           docker build -t $ECR_REPOSITORY .
           docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:${{ inputs.image_tag }}
           docker tag $ECR_REPOSITORY:latest $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ inputs.image_tag }}
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
